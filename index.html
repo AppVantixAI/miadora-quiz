@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>miaDORA Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Inspired by Pinterest Dora aesthetic boards:
+       pink tee, purple backpack, yellow Map scroll, jungle/sky gradients */
+    :root {
+      --dora-pink: #f2188a;
+      --dora-pink-deep: #c01068;
+      --backpack: #7a3de0;
+      --backpack-deep: #5420b8;
+      --map-yellow: #ffe566;
+      --map-edge: #d4a017;
+      --boots: #ff7a1a;
+      --sky: #5ec8f7;
+      --grass: #4ecb5a;
+      --swiper: #ff4a2e;
+      --ink: #2b1845;
+      --soft: #5d4a75;
+      --paper: #fffdf7;
+      --font: "Fredoka", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      font-family: var(--font);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 12%, rgba(255,229,102,0.55), transparent 30%),
+        radial-gradient(circle at 88% 18%, rgba(242,24,138,0.2), transparent 32%),
+        linear-gradient(180deg, #6fd4ff 0%, #8fe89a 48%, #ffe566 100%);
+    }
+    button, a, input { font: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    a { text-decoration: none; color: inherit; }
+
+    .card {
+      position: relative;
+      width: min(100%, 420px);
+      background: var(--paper);
+      border: 5px solid var(--dora-pink);
+      border-radius: 1.75rem;
+      box-shadow:
+        0 0 0 4px #fff,
+        0 12px 0 rgba(192, 16, 104, 0.18);
+      padding: 1.2rem 1.15rem 1.3rem;
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 10px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--backpack) 0 18px,
+        var(--dora-pink) 18px 36px,
+        var(--map-yellow) 36px 54px,
+        var(--boots) 54px 72px
+      );
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin: 0.55rem 0 0.85rem;
+    }
+    .brand {
+      margin: 0;
+      font-size: clamp(1.85rem, 7vw, 2.35rem);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .brand .dora {
+      color: var(--dora-pink);
+      text-shadow: 2px 2px 0 rgba(242, 24, 138, 0.18);
+    }
+    .theme-pill {
+      flex-shrink: 0;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      background: var(--backpack);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px var(--backpack);
+    }
+
+    .dots {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.95rem;
+    }
+    .dots span {
+      width: 0.7rem;
+      height: 0.7rem;
+      border-radius: 50%;
+      background: #ffd0e8;
+      border: 2px solid #ffb0d4;
+    }
+    .dots span.on {
+      background: var(--dora-pink);
+      border-color: var(--dora-pink-deep);
+    }
+
+    .screen { display: none; }
+    .screen.on { display: grid; gap: 0.75rem; }
+
+    .tag {
+      width: fit-content;
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px 999px 999px 0.35rem;
+      background: var(--map-yellow);
+      border: 3px solid var(--map-edge);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    h1, h2 { margin: 0; line-height: 1.15; }
+    h1 { font-size: 1.55rem; color: var(--dora-pink-deep); }
+    h2 { font-size: 1.32rem; }
+    p { margin: 0; color: var(--soft); font-weight: 500; }
+
+    .map-note {
+      padding: 0.7rem 0.85rem;
+      border-radius: 1rem;
+      background: var(--map-yellow);
+      border: 3px dashed var(--map-edge);
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 0.95rem;
+    }
+
+    .choices { display: grid; gap: 0.5rem; }
+    .choices.dodge-arena {
+      position: relative;
+      display: grid;
+      gap: 0.5rem;
+    }
+    .choices.dodge-arena.is-dodging {
+      min-height: 16.5rem;
+      display: block;
+    }
+    .choices.dodge-arena.is-dodging .choice[data-ok="1"] {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 2;
+      border-color: var(--dora-pink);
+      background: #ffe8f4;
+    }
+    .choices.dodge-arena.is-dodging .choice[data-ok="0"] {
+      position: absolute;
+      z-index: 3;
+      transition: left 0.12s ease-out, top 0.12s ease-out;
+      will-change: left, top;
+      user-select: none;
+      max-width: calc(100% - 12px);
+    }
+    .choice, .go, .yes, .no {
+      min-height: 3.05rem;
+      border-radius: 999px;
+      font-weight: 700;
+      padding: 0.75rem 1rem;
+    }
+    .choice {
+      background: #fff;
+      border: 3px solid #e4d4ff;
+      text-align: left;
+      transition: transform 0.12s, background 0.12s, border-color 0.12s;
+    }
+    .choice:hover {
+      background: #f6f0ff;
+      border-color: var(--backpack);
+      transform: translateY(-1px);
+    }
+    .go, .yes {
+      background: linear-gradient(180deg, #ff8a2b, var(--swiper));
+      color: #fff;
+      border: 4px solid #fff;
+      box-shadow: 0 0 0 3px var(--swiper);
+      text-align: center;
+      display: grid;
+      place-items: center;
+    }
+    .yes {
+      background: linear-gradient(180deg, #62d974, #2f9e44);
+      box-shadow: 0 0 0 3px #2f9e44;
+    }
+    .no {
+      background: #fff;
+      border: 3px dashed var(--backpack);
+      color: var(--backpack-deep);
+    }
+
+    .fields { display: grid; gap: 0.5rem; }
+    .fields input {
+      width: 100%;
+      min-height: 2.9rem;
+      border-radius: 1rem;
+      border: 3px solid #e0c86a;
+      padding: 0.6rem 0.85rem;
+      font-weight: 600;
+      background: #fffef5;
+    }
+    .msg {
+      min-height: 1.2rem;
+      font-weight: 700;
+      color: var(--swiper);
+      font-size: 0.95rem;
+    }
+    .msg.ok { color: #2f9e44; }
+
+    .prize {
+      padding: 0.85rem 0.95rem;
+      border-radius: 1.15rem;
+      background: linear-gradient(160deg, #f3eaff, #eaffef);
+      border: 3px solid var(--backpack);
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .big { font-size: 2.4rem; text-align: center; }
+
+    #confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      overflow: hidden;
+    }
+    .piece {
+      position: absolute;
+      top: -12px;
+      width: 8px;
+      height: 12px;
+      border-radius: 2px;
+      animation: fall linear forwards;
+    }
+
+    dialog {
+      border: 5px solid var(--map-edge);
+      border-radius: 1.4rem;
+      background: var(--map-yellow);
+      width: min(92vw, 360px);
+      padding: 1.15rem;
+      text-align: center;
+    }
+    dialog::backdrop { background: rgba(43, 24, 69, 0.45); }
+    dialog h3 { margin: 0 0 0.5rem; color: var(--dora-pink-deep); }
+    dialog p { margin: 0 0 0.75rem; }
+    dialog .gif {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 1rem;
+      border: 3px solid #fff;
+      margin: 0 0 0.85rem;
+      background: #fff;
+    }
+    dialog .actions {
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    @keyframes fall {
+      0% { transform: translate3d(0,0,0) rotate(0deg); opacity: 1; }
+      100% { transform: translate3d(var(--drift), 110vh, 0) rotate(720deg); opacity: 0.85; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .piece { animation: none; display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="confetti" aria-hidden="true"></div>
+  <div class="card">
+    <div class="brand-row">
+      <h1 class="brand">mia<span class="dora">DORA</span></h1>
+      <div class="theme-pill">Explorer quiz</div>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true">
+      <span class="on"></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <section class="screen on" data-s="0">
+      <div class="tag">¡Hola!</div>
+      <h1>Ready to explore?</h1>
+      <p>A tiny Dora-style quiz for miaDORA. Answer a few silly questions…</p>
+      <div class="map-note">🗺️ Mystery prize waiting at the end of the Map.</div>
+      <button class="go" type="button" data-next>¡Vámonos!</button>
+    </section>
+
+    <section class="screen" data-s="1">
+      <div class="tag">Q1 · Map check</div>
+      <h2>Your 2 favorite colors?</h2>
+      <p>Either order. Backpack is taking notes.</p>
+      <div class="fields">
+        <input id="c1" type="text" placeholder="Color 1" autocomplete="off" autocapitalize="off">
+        <input id="c2" type="text" placeholder="Color 2" autocomplete="off" autocapitalize="off">
+      </div>
+      <div class="msg" id="m1"></div>
+      <button class="go" type="button" id="checkColors">Check with Map</button>
+    </section>
+
+    <section class="screen" data-s="2">
+      <div class="tag">Q2 · Ocean stop</div>
+      <h2>Favorite sea creature?</h2>
+      <div class="choices">
+        <button class="choice" type="button" data-ok="0">Shark</button>
+        <button class="choice" type="button" data-ok="1">Octopus</button>
+        <button class="choice" type="button" data-ok="0">Swiper (he “swims”)</button>
+      </div>
+      <div class="msg" id="m2"></div>
+    </section>
+
+    <section class="screen" data-s="3">
+      <div class="tag">Q3 · Fiesta stop</div>
+      <h2>Favorite holiday?</h2>
+      <div class="choices">
+        <button class="choice" type="button" data-ok="0">Halloween</button>
+        <button class="choice" type="button" data-ok="1">Thanksgiving</button>
+        <button class="choice" type="button" data-ok="0">National Spreadsheet Day</button>
+      </div>
+      <div class="msg" id="m3"></div>
+    </section>
+
+    <section class="screen" data-s="4">
+      <div class="tag">Q4 · Final stop</div>
+      <h2>You want to…?</h2>
+      <p>Four normal options. Totally fair. Promise.</p>
+      <div class="choices dodge-arena" id="q4Choices">
+        <button class="choice" type="button" data-ok="0">File taxes</button>
+        <button class="choice" type="button" data-ok="0">Sit at the DMV</button>
+        <button class="choice" type="button" data-ok="1">Call me</button>
+        <button class="choice" type="button" data-ok="0">Assemble IKEA furniture</button>
+      </div>
+      <div class="msg" id="m4"></div>
+    </section>
+
+    <section class="screen" data-s="5">
+      <div class="big">🏆</div>
+      <h1>We did it, miaDORA!</h1>
+      <div class="prize">
+        Prize unlocked: FaceTime with Camden.
+      </div>
+      <a class="yes" id="ft" href="#">Accept FaceTime</a>
+      <button class="no" type="button" id="nope">Decline / I hate fun</button>
+    </section>
+  </div>
+
+  <dialog id="yesDlg">
+    <h3>YESS!</h3>
+    <img class="gif" src="https://media.giphy.com/media/111ebonMs90YLu/giphy.gif" alt="Silly yes celebration gif" width="320" height="220">
+    <p>Map approves. Let’s FaceTime.</p>
+    <div class="actions">
+      <a class="yes" id="ftNow" href="#">FaceTime now</a>
+      <button class="no" type="button" data-close>Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="sadDlg">
+    <h3>Swiper, no swiping!</h3>
+    <img class="gif" src="https://media.giphy.com/media/erUPwScrmaTdHnFGKu/giphy.gif" alt="Sassy nuh uh finger wag gif" width="320" height="220">
+    <p>Nuh uh uh. Say it with me: Swiper no swiping! (×3)</p>
+    <div class="actions">
+      <button class="no" type="button" data-close>Fine, I like fun</button>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      const ft = "facetime:+1" + atob("NjE1NTU3ODE4OQ==");
+      const ftBtn = document.getElementById("ft");
+      const ftNow = document.getElementById("ftNow");
+      const yesDlg = document.getElementById("yesDlg");
+      const sadDlg = document.getElementById("sadDlg");
+      ftNow.href = ft;
+
+      ftBtn.addEventListener("click", (event) => {
+        event.preventDefault();
+        yesDlg.showModal();
+      });
+      document.getElementById("nope").onclick = () => sadDlg.showModal();
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => btn.closest("dialog").close());
+      });
+
+      const screens = [...document.querySelectorAll(".screen")];
+      const dots = [...document.querySelectorAll("#dots span")];
+
+      function blastConfetti() {
+        const layer = document.getElementById("confetti");
+        layer.innerHTML = "";
+        const colors = ["#f2188a", "#7a3de0", "#5ec8f7", "#4ecb5a", "#ffe566", "#ff7a1a", "#fff"];
+        for (let i = 0; i < 90; i++) {
+          const p = document.createElement("i");
+          p.className = "piece";
+          p.style.left = Math.random() * 100 + "vw";
+          p.style.background = colors[i % colors.length];
+          p.style.animationDuration = 1.6 + Math.random() * 1.8 + "s";
+          p.style.animationDelay = Math.random() * 0.35 + "s";
+          p.style.setProperty("--drift", (Math.random() * 120 - 60) + "px");
+          p.style.width = 6 + Math.random() * 8 + "px";
+          p.style.height = 8 + Math.random() * 10 + "px";
+          layer.appendChild(p);
+        }
+        setTimeout(() => { layer.innerHTML = ""; }, 4200);
+      }
+
+      function go(n) {
+        screens.forEach((s) => s.classList.toggle("on", Number(s.dataset.s) === n));
+        dots.forEach((d, i) => d.classList.toggle("on", i <= Math.min(n, 4)));
+        if (n === 5) blastConfetti();
+      }
+
+      document.querySelector("[data-next]").onclick = () => go(1);
+
+      document.getElementById("checkColors").onclick = () => {
+        const a = (document.getElementById("c1").value || "").trim().toLowerCase();
+        const b = (document.getElementById("c2").value || "").trim().toLowerCase();
+        const msg = document.getElementById("m1");
+        const pair = [a, b].sort();
+        if (pair[0] === "blue" && pair[1] === "green") {
+          msg.className = "msg ok";
+          msg.textContent = "Map says yes!";
+          setTimeout(() => go(2), 400);
+        } else {
+          msg.className = "msg";
+          msg.textContent = "Nope — try again, explorer!";
+        }
+      };
+
+      function wire(stepNum, msgId) {
+        const screen = document.querySelector('.screen[data-s="' + stepNum + '"]');
+        const msg = document.getElementById(msgId);
+        screen.querySelectorAll(".choice").forEach((btn) => {
+          btn.onclick = () => {
+            if (btn.dataset.ok !== "1") {
+              msg.className = "msg";
+              msg.textContent = "Silly wrong answer. Again!";
+              return;
+            }
+            msg.className = "msg ok";
+            msg.textContent = "¡Lo hicimos!";
+            setTimeout(() => go(stepNum + 1), 400);
+          };
+        });
+      }
+      wire(2, "m2");
+      wire(3, "m3");
+
+      // Q4: fully normal until first wrong click, then dodge mode
+      (function setupDodge() {
+        const arena = document.getElementById("q4Choices");
+        const msg = document.getElementById("m4");
+        const wrong = [...arena.querySelectorAll('.choice[data-ok="0"]')];
+        const taunts = [
+          "Nuh uh 😏",
+          "Nice try.",
+          "That’s a no from Map.",
+          "Swiper energy detected.",
+          "You want to… call me.",
+          "Boring button fled the scene."
+        ];
+        let tauntI = 0;
+        let dodgeMode = false;
+
+        function startDodgeMode(clickedBtn) {
+          dodgeMode = true;
+          arena.classList.add("is-dodging");
+          const w = arena.clientWidth;
+          wrong.forEach((btn, i) => {
+            btn.style.width = Math.min(260, w - 12) + "px";
+            if (btn === clickedBtn) {
+              const maxX = Math.max(0, arena.clientWidth - btn.offsetWidth - 8);
+              const maxY = Math.max(0, arena.clientHeight - btn.offsetHeight - 56);
+              btn.style.left = Math.random() * maxX + "px";
+              btn.style.top = Math.random() * maxY + "px";
+            } else {
+              btn.style.left = "0px";
+              btn.style.top = i * 3.35 + "rem";
+            }
+          });
+          msg.className = "msg";
+          msg.textContent = "Oh? Now the boring options get shy.";
+        }
+
+        function flee(btn) {
+          const maxX = Math.max(0, arena.clientWidth - btn.offsetWidth - 8);
+          const maxY = Math.max(0, arena.clientHeight - btn.offsetHeight - 56);
+          btn.style.left = Math.random() * maxX + "px";
+          btn.style.top = Math.random() * maxY + "px";
+          msg.className = "msg";
+          msg.textContent = taunts[tauntI % taunts.length];
+          tauntI += 1;
+        }
+
+        wrong.forEach((btn) => {
+          btn.addEventListener("mouseenter", () => {
+            if (dodgeMode) flee(btn);
+          });
+          btn.addEventListener("focus", () => {
+            if (dodgeMode) flee(btn);
+          });
+          btn.addEventListener("touchstart", (event) => {
+            if (!dodgeMode) return;
+            event.preventDefault();
+            flee(btn);
+          }, { passive: false });
+          btn.addEventListener("click", (event) => {
+            event.preventDefault();
+            if (!dodgeMode) {
+              startDodgeMode(btn);
+              return;
+            }
+            flee(btn);
+          });
+        });
+
+        arena.querySelector('.choice[data-ok="1"]').addEventListener("click", () => {
+          msg.className = "msg ok";
+          msg.textContent = "Correct. Excellent taste.";
+          setTimeout(() => go(5), 450);
+        });
+      })();
+    })();
+  </script>
+</body>
+</html>
